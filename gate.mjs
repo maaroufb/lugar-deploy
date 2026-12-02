@@ -5,7 +5,7 @@
 import http from "node:http";
 import { timingSafeEqual, createHash } from "node:crypto";
 const PORT = Number(process.env.PORT || 10000), UP = 3100;
-const PW = process.env.LUGAR_GATE_PASSWORD || "", EDGE = process.env.LUGAR_EDGE_SECRET || "";
+const PW = process.env.LUGAR_GATE_PASSWORD || "", PW2 = process.env.LUGAR_GATE_PASSWORD_2 || "", EDGE = process.env.LUGAR_EDGE_SECRET || "";
 if (PW.length < 12) { console.error("LUGAR_GATE_PASSWORD missing or too short"); process.exit(1); }
 const h = (s) => createHash("sha256").update(s).digest();
 const fails = new Map();
@@ -13,7 +13,7 @@ const okAuth = (hdr) => {
   if (!hdr || !hdr.startsWith("Basic ")) return false;
   const given = Buffer.from(hdr.slice(6), "base64").toString("utf8"); const i = given.indexOf(":");
   const pass = i < 0 ? given : given.slice(i + 1);
-  return timingSafeEqual(h(pass), h(PW));
+  return timingSafeEqual(h(pass), h(PW)) || (PW2.length >= 12 && timingSafeEqual(h(pass), h(PW2)));
 };
 const clientIp = (req) => { const x = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim(); return x || req.socket.remoteAddress || ""; };
 const server = http.createServer((req, res) => {
